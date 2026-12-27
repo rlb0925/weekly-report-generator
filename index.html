@@ -1,68 +1,83 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weekly Report Generator | Beta</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Report Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
-:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#20252b;background:#f4f6f8}*{box-sizing:border-box}body{margin:0}
-header{background:#172b4d;color:white;padding:30px max(22px,calc((100% - 1080px)/2))}header .eyebrow{font-size:11px;letter-spacing:2px;color:#b8c9e4;font-weight:700}h1{margin:8px 0 6px;font-size:28px}header p{margin:0;color:#d7e1ef}
-main{max-width:1080px;margin:28px auto;padding:0 20px 50px}.notice{background:#fff8e8;border:1px solid #f0d9a8;color:#70531c;padding:13px 16px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:20px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:white;border:1px solid #e1e6ec;border-radius:13px;padding:19px;box-shadow:0 3px 12px #1a2b4408}.card h2{font-size:16px;margin:0 0 6px}.muted{color:#6d7784;font-size:13px;line-height:1.45;margin:0 0 14px}
-.drop{border:1.5px dashed #b7c4d3;border-radius:9px;padding:16px;text-align:center;background:#fafbfd}input[type=file]{max-width:100%;font-size:12px}.file-name{font-size:12px;color:#26734d;margin-top:9px;overflow-wrap:anywhere}
-.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:12px;font-weight:650;color:#4c5662;margin-bottom:6px}
-input[type=text],input[type=number]{width:100%;border:1px solid #ccd4de;border-radius:8px;padding:10px 11px;font:inherit;font-size:14px;background:white}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}.primary{background:#2457a6;color:white}.secondary{background:#e9eef5;color:#24364d}
-#status{margin-top:16px;font-size:13px;line-height:1.5}#results{margin-top:18px}.result{padding:12px;border:1px solid #dce4ed;border-radius:9px;margin:8px 0;background:#fbfcfe;font-size:13px}
-footer{max-width:1080px;margin:auto;padding:0 20px 30px;color:#7a8490;font-size:11px}@media(max-width:680px){.grid,.fields{grid-template-columns:1fr}h1{font-size:23px}}
+:root{font-family:Arial,Helvetica,sans-serif;color:#1d2939;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:#fff;padding:28px max(20px,calc((100% - 1120px)/2))}h1{font-size:28px;margin:0 0 7px}header p{margin:0;color:#dce7f4;line-height:1.5}.wrap{max-width:1120px;margin:26px auto;padding:0 18px 55px}.notice{background:#fff8e8;border:1px solid #efd9a7;padding:13px 15px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid #dce3eb;border-radius:12px;padding:17px;box-shadow:0 3px 12px #17365d0a}.card h2{font-size:16px;margin:0 0 6px}.muted{font-size:12px;color:#687586;line-height:1.5;margin:0 0 12px}.file{border:1px dashed #aebdce;border-radius:8px;padding:12px;background:#fafcff}.file input{max-width:100%;font-size:12px}.chosen{font-size:12px;color:#14734a;margin-top:7px;overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}label{font-size:11px;font-weight:bold;color:#566273;display:block;margin-bottom:5px}input[type=text],input[type=number]{width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:9px;font:inherit;font-size:13px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}button,.download{border:0;border-radius:8px;padding:11px 16px;font-weight:bold;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}.primary{background:#2457a6;color:white}.secondary{background:#e8edf4;color:#26384f}.status{font-size:13px;line-height:1.5;margin:12px 0}.downloads{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.download{background:#e9f1fb;color:#194c8c;border:1px solid #c7d9ef}.previews{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}.capture{background:#fff;border:1px solid #9aa5b1;padding:9px 10px 10px;width:100%;overflow:hidden;color:#111}.cap-title{text-align:center;font-size:12px;font-weight:bold;padding:2px 0 5px}.cap-instruction{text-align:center;font-size:8px;margin:0 0 8px}.report-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}.report-table th,.report-table td{border:1px solid #aab4c0;padding:5px 6px;height:25px;overflow-wrap:anywhere}.report-table th{font-weight:normal;color:#174b7b;text-align:center}.report-table td{color:#222}.report-table .total td{font-weight:bold;text-align:right}.capture small{font-size:8px}.capture.monthly-plan{min-height:160px}.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:10px}.plan-grid table{border-collapse:collapse;width:100%}.plan-grid td{padding:5px;border-bottom:1px solid #e0e5eb}.plan-grid td:first-child{color:#174b7b}.hidden{display:none}footer{font-size:11px;color:#7a8593;margin-top:25px}@media(max-width:700px){.grid{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,1fr)}h1{font-size:23px}}
 </style></head><body>
-<header><div class="eyebrow">BETA VERSION 1</div><h1>Weekly Report Generator</h1><p>Upload only the report sections you need. Every source file and the plan-usage entry is optional.</p></header>
-<main>
-<div class="notice"><strong>Beta note:</strong> All uploads are optional. You can provide one, several, or none of the source files and leave Monthly Plan Usage blank when it does not apply. This test checks selected files locally in your browser. Files are not sent to a server.</div>
-<section class="grid" id="uploads">
-<div class="card"><h2>1. Top Donations Last Week</h2><p class="muted">Choose the Excel workbook containing last week's donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Top Donations Last Week"><div class="file-name">No file selected</div></div></div>
-<div class="card"><h2>2. Donations Per Month (YTD)</h2><p class="muted">Choose the workbook containing year-to-date donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Donations Per Month (YTD)"><div class="file-name">No file selected</div></div></div>
-<div class="card"><h2>3. Upcoming Hebrew Birthdays</h2><p class="muted">Choose the source workbook for upcoming Hebrew birthdays.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Upcoming Hebrew Birthdays"><div class="file-name">No file selected</div></div></div>
-<div class="card"><h2>4. Upcoming Yahrzeits</h2><p class="muted">Choose the source workbook for upcoming yahrzeits.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Upcoming Yahrzeits"><div class="file-name">No file selected</div></div></div>
+<header><h1>Weekly Report Generator</h1><p>Prepare the Beach Haven weekly report from your source files, preserve the workbook template, and export five separate report screenshots.</p></header>
+<main class="wrap">
+<div class="notice"><b>Privacy:</b> Files are processed in this browser. They are not uploaded to this website or saved to GitHub. Upload your original <b>Copy of Beach Haven CW Weekly Report Table Template.xlsx</b> each time you generate a report. The workbook's existing sheets, formulas, formatting, and chart are retained.</div>
+<section class="card" style="margin-bottom:14px"><h2>Report workbook template</h2><p class="muted">Choose the original Excel template. It contains both “Insert Raw Data” and “Copy of For Weekly Report”.</p><div class="file"><input id="template" type="file" accept=".xlsx"><div class="chosen" id="templateName">No template selected</div></div></section>
+<section class="grid">
+<div class="card"><h2>1. Top Donations Last Week</h2><p class="muted">Upload last week's donation export. The generator selects the five highest paid amounts.</p><div class="file"><input id="topFile" type="file" accept=".xlsx,.xls,.csv"><div class="chosen" id="topName">Optional</div></div></div>
+<div class="card"><h2>2. Donations Per Month (YTD)</h2><p class="muted">Upload year-to-date donation records. Paid amounts and record counts are grouped by month.</p><div class="file"><input id="ytdFile" type="file" accept=".xlsx,.xls,.csv"><div class="chosen" id="ytdName">Optional</div></div></div>
+<div class="card"><h2>3. Upcoming Hebrew Birthdays</h2><p class="muted">Upload the upcoming birthdays export. The source order is retained.</p><div class="file"><input id="birthdayFile" type="file" accept=".xlsx,.xls,.csv"><div class="chosen" id="birthdayName">Optional</div></div></div>
+<div class="card"><h2>4. Upcoming Yahrzeits</h2><p class="muted">Upload the upcoming yahrzeits export. The deceased person's details and observing contact are retained.</p><div class="file"><input id="yahrzeitFile" type="file" accept=".xlsx,.xls,.csv"><div class="chosen" id="yahrzeitName">Optional</div></div></div>
 </section>
-<section class="card" style="margin-top:16px"><h2>5. Monthly Plan Usage</h2><p class="muted">Enter these private figures manually. They are not taken from uploaded files.</p><div class="fields">
-<div><label for="package">Package</label><input id="package" type="text" placeholder="e.g. Bronze"></div>
-<div><label for="month">Month</label><input id="month" type="text" placeholder="e.g. December"></div>
-<div><label for="hours">Total Hours Used</label><input id="hours" type="number" min="0" step="0.01" placeholder="e.g. 37"></div>
-<div><label for="minutes">Total Minutes Used</label><input id="minutes" type="number" min="0" step="0.01" placeholder="e.g. 7.2"></div>
+<section class="card" style="margin-top:14px"><h2>5. Monthly Plan Usage</h2><p class="muted">Enter the figures from Hubstaff. These values are added only to your downloaded workbook and screenshots.</p><div class="fields">
+<div><label>Package</label><input id="package" type="text" placeholder="Bronze"></div><div><label>Month</label><input id="month" type="text" placeholder="December"></div><div><label>Total Hours Used</label><input id="hours" type="number" min="0" step="0.01" placeholder="37"></div><div><label>Total Minutes Used</label><input id="minutes" type="number" min="0" step="0.01" placeholder="7.2"></div>
 </div></section>
-<div class="actions"><button class="primary" id="validate">Validate beta inputs</button><button class="secondary" id="reset">Clear selections</button></div>
-<div id="status" role="status">Choose any source files you want to include. You do not need to fill every section.</div><div id="results"></div>
-</main><footer>Weekly Report Generator · Beta 1 · Do not use real donor or contact information in public test files.</footer>
+<div class="actions"><button class="primary" id="generate">Generate report + screenshots</button><button class="secondary" id="clear">Clear all selections</button></div>
+<div id="status" class="status" role="status">Select the template and whichever source files you need. All four source files are optional.</div>
+<div id="downloads" class="downloads"></div><section id="previews" class="previews"></section>
+<footer>Weekly Report Generator · Browser-only processing · Keep completed reports and donor data private.</footer>
+</main>
 <script>
-const inputs=[...document.querySelectorAll('input[type=file]')];
-inputs.forEach(input=>input.addEventListener('change',()=>{input.parentElement.querySelector('.file-name').textContent=input.files[0]?input.files[0].name:'No file selected';}));
-document.getElementById('validate').addEventListener('click',()=>{
- const chosen=inputs.filter(x=>x.files.length);
- const skipped=inputs.filter(x=>!x.files.length).map(x=>x.dataset.label);
- const status=document.getElementById('status'),results=document.getElementById('results');results.innerHTML='';
- const p=document.getElementById('package').value.trim(),m=document.getElementById('month').value.trim(),h=document.getElementById('hours').value,mins=document.getElementById('minutes').value;
- const planEntered=!!(p||m||h!==''||mins!=='');
- let messages=[chosen.length+' of 4 optional source files selected.'];
- if(skipped.length)messages.push('Skipped: '+skipped.join(', ')+'.');
- if(planEntered){
-   const missingPlan=[];
-   if(!p)missingPlan.push('Package');
-   if(!m)missingPlan.push('Month');
-   if(h==='')missingPlan.push('Total Hours Used');
-   if(mins==='')missingPlan.push('Total Minutes Used');
-   if(missingPlan.length)messages.push('Monthly Plan Usage is partially filled. Missing: '+missingPlan.join(', ')+'.');
-   else messages.push('Manual plan entry: '+p+', '+m+', '+h+' hours, '+mins+' minutes.');
- } else messages.push('Monthly Plan Usage skipped.');
- status.textContent=messages.join(' ');
- chosen.forEach(x=>{const f=x.files[0],div=document.createElement('div');div.className='result';div.textContent=x.dataset.label+': '+f.name+' · '+(f.size/1024).toFixed(1)+' KB · '+(f.type||'file type not reported');results.appendChild(div);});
- if(chosen.length===0&&!planEntered)status.textContent='No inputs selected. That is okay. Add only the sections you want to prepare.';
- status.textContent+=' This beta currently validates selections only; report calculation, Excel export, and screenshot generation are not implemented yet.';
-});
-document.getElementById('reset').addEventListener('click',()=>{
- inputs.forEach(x=>{x.value='';x.parentElement.querySelector('.file-name').textContent='No file selected';});
- ['package','month','hours','minutes'].forEach(id=>document.getElementById(id).value='');
- document.getElementById('status').textContent='Selections cleared. Add only the sections you want to prepare.';
- document.getElementById('results').innerHTML='';
-});
+const $=id=>document.getElementById(id);
+const inputs=[["template","templateName"],["topFile","topName"],["ytdFile","ytdName"],["birthdayFile","birthdayName"],["yahrzeitFile","yahrzeitName"]];
+inputs.forEach(([a,b])=>$(a).addEventListener("change",()=>$(b).textContent=$(a).files[0]?$(a).files[0].name:"No file selected"));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+function pick(row,keys){const entries=Object.entries(row);for(const k of keys){const target=norm(k);let hit=entries.find(([h])=>norm(h)===target);if(!hit)hit=entries.find(([h])=>norm(h).includes(target));if(hit&&hit[1]!==undefined&&hit[1]!==null&&hit[1]!=="")return hit[1]}return ""}
+function amount(v){if(typeof v==="number")return v;const n=Number(String(v??"").replace(/[$,()]/g,"").replace(/^\s*-\s*/,"-"));return Number.isFinite(n)?n:0}
+function dateMonth(v){if(v instanceof Date&&!isNaN(v))return v.getMonth();if(typeof v==="number"&&v>20000){const d=XLSX.SSF.parse_date_code(v);return d?d.m-1:null}const d=new Date(v);return isNaN(d)?null:d.getMonth()}
+async function readRows(file){if(!file)return [];const buf=await file.arrayBuffer();let wb;if(file.name.toLowerCase().endsWith(".csv"))wb=XLSX.read(new TextDecoder().decode(buf),{type:"string",cellDates:true});else wb=XLSX.read(buf,{type:"array",cellDates:true});const sh=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(sh,{defval:"",raw:false});}
+function toExcelSerial(v){if(v instanceof Date&&!isNaN(v))return (Date.UTC(v.getFullYear(),v.getMonth(),v.getDate())-Date.UTC(1899,11,30))/86400000;return v}
+function xmlText(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function setCell(doc,sheet,row,col,value){const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";let rowEl=sheet.getElementsByTagNameNS(ns,"row");let rEl=[...rowEl].find(x=>Number(x.getAttribute("r"))===row);if(!rEl){rEl=doc.createElementNS(ns,"row");rEl.setAttribute("r",row);sheet.getElementsByTagNameNS(ns,"sheetData")[0].appendChild(rEl)}
+const ref=col+row;let c=[...rEl.getElementsByTagNameNS(ns,"c")].find(x=>x.getAttribute("r")===ref);if(!c){c=doc.createElementNS(ns,"c");c.setAttribute("r",ref);const all=[...rEl.getElementsByTagNameNS(ns,"c")];const colNum=x=>{let n=0;for(const ch of x){n=n*26+ch.charCodeAt(0)-64}return n};const before=all.find(x=>colNum(x.getAttribute("r").replace(/[0-9]/g,""))>colNum(col));if(before)rEl.insertBefore(c,before);else rEl.appendChild(c)}
+while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute("t");
+if(typeof value==="number"&&Number.isFinite(value)){const v=doc.createElementNS(ns,"v");v.textContent=String(value);c.appendChild(v)}else if(value!==""&&value!==null&&value!==undefined){c.setAttribute("t","inlineStr");const is=doc.createElementNS(ns,"is"),t=doc.createElementNS(ns,"t");t.textContent=String(value);is.appendChild(t);c.appendChild(is)}}
+function colName(n){let s="";while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function clearCell(doc,sheet,row,col){setCell(doc,sheet,row,col,"")}
+function writeRows(doc,sheet,start,cols,rows,max){for(let i=0;i<max;i++){for(let j=0;j<cols.length;j++)clearCell(doc,sheet,start+i,cols[j])}rows.slice(0,max).forEach((r,i)=>r.forEach((v,j)=>setCell(doc,sheet,start+i,cols[j],toExcelSerial(v))))}
+function table(title,heads,rows,foot){return '<article class="capture"><div class="cap-title">'+esc(title)+'</div><div class="cap-instruction">Take a screenshot along the borders and beside the “X” margins; Magnification: 125%</div><table class="report-table"><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+(foot?'<tr class="total">'+foot.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>':"")+'</tbody></table></article>'}
+function money(n){return n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function makePlan(){const p=$("package").value.trim(),m=$("month").value.trim(),h=$("hours").value,mi=$("minutes").value;const limit={bronze:40,silver:60,gold:80}[p.toLowerCase()]||0;const used=Number(h||0)+Number(mi||0)/60,left=limit-used,pct=limit?Math.max(0,left/limit*100):0;return {p,m,h,mi,limit,used,left,pct}}
+async function generate(){const template=$("template").files[0];if(!template){$("status").textContent="Please select the original Excel report template first.";return}
+$("generate").disabled=true;$("status").textContent="Reading files and preparing your report locally…";$("downloads").innerHTML="";$("previews").innerHTML="";
+try{
+const [top,ytd,birthdays,yahrzeits]=await Promise.all([readRows($("topFile").files[0]),readRows($("ytdFile").files[0]),readRows($("birthdayFile").files[0]),readRows($("yahrzeitFile").files[0])]);
+const topRows=top.map(r=>({amount:amount(pick(r,["Paid Amount","Amount"])),sub:pick(r,["SubType","Income Name"]),contact:pick(r,["Related Contact (Contact)","Related Contact","Contact","Donor"]),date:pick(r,["Income: Created Date","Created Date","Date"])})).sort((a,b)=>b.amount-a.amount).slice(0,5);
+const monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"],monthly=monthNames.map((m,i)=>({month:m,total:0,count:0}));
+ytd.forEach(r=>{const date=pick(r,["Income: Created Date","Created Date","Date","Paid Date"]);const mi=dateMonth(date);if(mi!==null&&monthly[mi]){monthly[mi].total+=amount(pick(r,["Paid Amount","Amount"]));monthly[mi].count++}});
+const bRows=birthdays.map(r=>[pick(r,["Salutation","Title"]),pick(r,["First Name"]),pick(r,["Last Name"]),pick(r,["Next Hebrew Birthday","Next Birthday"]),pick(r,["Birthdate (Hebrew)","Hebrew Birthdate"]),pick(r,["Age","Current Age"]),pick(r,["Birthdate","Date of Birth"]),pick(r,["Phone","Mobile"]),pick(r,["Email"])]);
+const yRows=yahrzeits.map(r=>[pick(r,["Person (Contact): Salutation","Salutation"]),pick(r,["Person (Contact): First Name","First Name"]),pick(r,["Person (Contact): Last Name","Last Name"]),pick(r,["Person (Contact): Hebrew Name","Hebrew Name"]),pick(r,["Person (Contact): Status","Status"]),pick(r,["Person (Contact): Death (Hebrew)","Death (Hebrew)"]),pick(r,["Person (Contact): Next Yahrzeit","Next Yahrzeit"]),pick(r,["Type"]),pick(r,["Related Person (Contact): Full Name","Related Contact"]),pick(r,["Related Person (Contact): Hebrew Name","Related Hebrew Name"]),pick(r,["Observes","Relationship"])]);
+const plan=makePlan();const zip=await JSZip.loadAsync(template);const parser=new DOMParser(),serializer=new XMLSerializer();const rawPath="xl/worksheets/sheet1.xml";const rawXml=await zip.file(rawPath).async("string");const rawDoc=parser.parseFromString(rawXml,"application/xml");const rawSheet=rawDoc.getElementsByTagNameNS("http://schemas.openxmlformats.org/spreadsheetml/2006/main","worksheet")[0];
+writeRows(rawDoc,rawSheet,4,["A","B","C","D"],topRows.map(r=>[r.amount,r.sub,r.contact,r.date]),5);
+monthly.forEach((r,i)=>{setCell(rawDoc,rawSheet,4+i,"H",ytd.length?r.total:"");setCell(rawDoc,rawSheet,4+i,"I",ytd.length?r.count:"")});
+writeRows(rawDoc,rawSheet,4,["L","M","N","O","P","Q","R","S","T"],bRows,29);
+writeRows(rawDoc,rawSheet,4,["W","X","Y","Z","AA","AB","AC","AD","AE","AF","AG"],yRows,29);
+setCell(rawDoc,rawSheet,3,"AK",plan.p);setCell(rawDoc,rawSheet,4,"AK",plan.m);setCell(rawDoc,rawSheet,5,"AK",plan.h===""?"":Number(plan.h));setCell(rawDoc,rawSheet,6,"AK",plan.mi===""?"":Number(plan.mi));
+zip.file(rawPath,serializer.serializeToString(rawDoc));
+const wbXml=await zip.file("xl/workbook.xml").async("string");const patchedWb=wbXml.replace(/<calcPr([^>]*)\/>/,'<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>');zip.file("xl/workbook.xml",patchedWb);
+const out=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const xurl=URL.createObjectURL(out);const a=document.createElement("a");a.href=xurl;a.download="Beach-Haven-Weekly-Report-Completed.xlsx";a.className="download";a.textContent="Download completed Excel report";$("downloads").appendChild(a);
+const previews=[];
+previews.push(table("TOP DONATIONS LAST WEEK",["Date","Donor","Income Name","Amount"],topRows.map(r=>[r.date,r.contact,r.sub,money(r.amount)]),["","","Total",money(topRows.reduce((s,r)=>s+r.amount,0))]));
+previews.push(table("DONATIONS PER MONTH (YTD)",["Month","Total Donations","Record Count"],monthly.map(r=>[r.month,ytd.length?money(r.total):"data unavailable",ytd.length?r.count:"data unavailable"]),["Total YTD",ytd.length?money(monthly.reduce((s,r)=>s+r.total,0)):"data unavailable",ytd.length?ytd.length:""]));
+previews.push(table("UPCOMING HEBREW BIRTHDAYS",["Name","Next Birthday (English/Hebrew)","Current Age"],bRows.slice(0,8).map(r=>[(r[1]+" "+r[2]).trim(),String(r[3]||"")+" / "+String(r[4]||""),r[5]]),null));
+previews.push(table("UPCOMING YAHRZEITS",["Name/Hebrew Name","Next Yahrzeit","Related Contact","Relationship"],yRows.slice(0,8).map(r=>[(r[1]+" "+r[2]+" / "+r[3]).trim(),r[6],(r[8]+" / "+r[9]).trim(),r[10]||r[7]]),null));
+const planHtml='<article class="capture monthly-plan"><div class="cap-title">MONTHLY PLAN USAGE</div><div class="cap-instruction">Take a screenshot along the borders and beside the “X” margins; Magnification: 125%</div><div class="plan-grid"><table><tr><td>Month</td><td>'+esc(plan.m)+'</td></tr><tr><td>Package</td><td>'+esc(plan.p)+'</td></tr></table><table><tr><td>Total Hours in Package</td><td>'+esc(plan.limit||"")+'</td></tr><tr><td>Total Time Used</td><td>'+esc(plan.h)+" hours and "+esc(plan.mi)+" minutes"+'</td></tr><tr><td>Total Time Left</td><td>'+esc(plan.limit?Math.floor(Math.max(0,plan.left))+" hours and "+Math.round((Math.max(0,plan.left)%1)*60)+" minutes":"")+'</td></tr><tr><td>% Time Left</td><td>'+esc(plan.limit?plan.pct.toFixed(1)+"%":"")+'</td></tr></table></div></article>';
+previews.push(planHtml);
+previews.forEach((html,i)=>{const holder=document.createElement("div");holder.innerHTML=html;const el=holder.firstElementChild;$("previews").appendChild(el)});
+$("status").textContent="Report data prepared. Download the workbook, then generate the five individual screenshots below. The workbook recalculates its original formulas when opened in Excel.";
+const ssBtn=document.createElement("button");ssBtn.className="primary";ssBtn.textContent="Generate 5 separate PNG screenshots";ssBtn.onclick=async()=>{ssBtn.disabled=true;ssBtn.textContent="Capturing screenshots…";const els=[...document.querySelectorAll(".capture")];for(let i=0;i<els.length;i++){const canvas=await html2canvas(els[i],{scale:1.25,backgroundColor:"#ffffff",useCORS:true});const blob=await new Promise(res=>canvas.toBlob(res,"image/png"));const u=URL.createObjectURL(blob);const link=document.createElement("a");link.href=u;link.download=["01-Top-Donations-Last-Week.png","02-Donations-Per-Month-YTD.png","03-Upcoming-Hebrew-Birthdays.png","04-Upcoming-Yahrzeits.png","05-Monthly-Plan-Usage.png"][i];link.className="download";link.textContent="Download screenshot "+(i+1);$("downloads").appendChild(link)}ssBtn.textContent="5 screenshots generated";ssBtn.disabled=false};
+$("downloads").appendChild(ssBtn);
+}catch(e){console.error(e);$("status").textContent="Could not generate the report: "+(e.message||e)+" Check that the template is the original .xlsx workbook and that source files contain readable headers."}
+finally{$("generate").disabled=false}}
+$("generate").addEventListener("click",generate);
+$("clear").addEventListener("click",()=>{inputs.forEach(([a,b])=>{$(a).value="";$(b).textContent="No file selected"});["package","month","hours","minutes"].forEach(id=>$(id).value="");$("downloads").innerHTML="";$("previews").innerHTML="";$("status").textContent="Selections cleared. Upload the template and the source files you need."});
 </script></body></html>
