@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Report Generator | Beta</title>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#20252b;background:#f4f6f8}*{box-sizing:border-box}body{margin:0}
+header{background:#172b4d;color:white;padding:30px max(22px,calc((100% - 1080px)/2))}header .eyebrow{font-size:11px;letter-spacing:2px;color:#b8c9e4;font-weight:700}h1{margin:8px 0 6px;font-size:28px}header p{margin:0;color:#d7e1ef}
+main{max-width:1080px;margin:28px auto;padding:0 20px 50px}.notice{background:#fff8e8;border:1px solid #f0d9a8;color:#70531c;padding:13px 16px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:white;border:1px solid #e1e6ec;border-radius:13px;padding:19px;box-shadow:0 3px 12px #1a2b4408}.card h2{font-size:16px;margin:0 0 6px}.muted{color:#6d7784;font-size:13px;line-height:1.45;margin:0 0 14px}
+.drop{border:1.5px dashed #b7c4d3;border-radius:9px;padding:16px;text-align:center;background:#fafbfd}input[type=file]{max-width:100%;font-size:12px}.file-name{font-size:12px;color:#26734d;margin-top:9px;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:12px;font-weight:650;color:#4c5662;margin-bottom:6px}
+input[type=text],input[type=number]{width:100%;border:1px solid #ccd4de;border-radius:8px;padding:10px 11px;font:inherit;font-size:14px;background:white}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}.primary{background:#2457a6;color:white}.secondary{background:#e9eef5;color:#24364d}
+#status{margin-top:16px;font-size:13px;line-height:1.5}#results{margin-top:18px}.result{padding:12px;border:1px solid #dce4ed;border-radius:9px;margin:8px 0;background:#fbfcfe;font-size:13px}
+footer{max-width:1080px;margin:auto;padding:0 20px 30px;color:#7a8490;font-size:11px}@media(max-width:680px){.grid,.fields{grid-template-columns:1fr}h1{font-size:23px}}
+</style></head><body>
+<header><div class="eyebrow">BETA VERSION 1</div><h1>Weekly Report Generator</h1><p>Upload source workbooks, enter private plan usage, and validate your report inputs.</p></header>
+<main>
+<div class="notice"><strong>Beta note:</strong> This first test checks your selected Excel files locally in your browser. Files are not sent to a server. Final report-template formatting and the five exact screenshot crops will be added after the original template is available.</div>
+<section class="grid" id="uploads">
+<div class="card"><h2>1. Top Donations Last Week</h2><p class="muted">Choose the Excel workbook containing last week's donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Top Donations Last Week"><div class="file-name">No file selected</div></div></div>
+<div class="card"><h2>2. Donations Per Month (YTD)</h2><p class="muted">Choose the workbook containing year-to-date donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Donations Per Month (YTD)"><div class="file-name">No file selected</div></div></div>
+<div class="card"><h2>3. Upcoming Hebrew Birthdays</h2><p class="muted">Choose the source workbook for upcoming Hebrew birthdays.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Upcoming Hebrew Birthdays"><div class="file-name">No file selected</div></div></div>
+<div class="card"><h2>4. Upcoming Yahrzeits</h2><p class="muted">Choose the source workbook for upcoming yahrzeits.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Upcoming Yahrzeits"><div class="file-name">No file selected</div></div></div>
+</section>
+<section class="card" style="margin-top:16px"><h2>5. Monthly Plan Usage</h2><p class="muted">Enter these private figures manually. They are not taken from uploaded files.</p><div class="fields">
+<div><label for="package">Package</label><input id="package" type="text" placeholder="e.g. Bronze"></div>
+<div><label for="month">Month</label><input id="month" type="text" placeholder="e.g. December"></div>
+<div><label for="hours">Total Hours Used</label><input id="hours" type="number" min="0" step="0.01" placeholder="e.g. 37"></div>
+<div><label for="minutes">Total Minutes Used</label><input id="minutes" type="number" min="0" step="0.01" placeholder="e.g. 7.2"></div>
+</div></section>
+<div class="actions"><button class="primary" id="validate">Validate beta inputs</button><button class="secondary" id="reset">Clear selections</button></div>
+<div id="status" role="status">Select your source files to begin. You can test with sample or sanitized files.</div><div id="results"></div>
+</main><footer>Weekly Report Generator · Beta 1 · Do not use real donor or contact information in public test files.</footer>
+<script>
+const inputs=[...document.querySelectorAll('input[type=file]')];
+inputs.forEach(input=>input.addEventListener('change',()=>{input.parentElement.querySelector('.file-name').textContent=input.files[0]?input.files[0].name:'No file selected';}));
+document.getElementById('validate').addEventListener('click',()=>{
+ const chosen=inputs.filter(x=>x.files.length),missing=inputs.filter(x=>!x.files.length).map(x=>x.dataset.label);
+ const status=document.getElementById('status'),results=document.getElementById('results');results.innerHTML='';
+ const p=document.getElementById('package').value.trim(),m=document.getElementById('month').value.trim(),h=document.getElementById('hours').value,mins=document.getElementById('minutes').value;
+ let messages=[chosen.length+' of 4 source files selected.'];
+ if(missing.length)messages.push('Still missing: '+missing.join(', ')+'.');
+ if(!p||!m||h===''||mins==='')messages.push('Monthly Plan Usage is incomplete.');
+ else messages.push('Manual plan entry: '+p+', '+m+', '+h+' hours, '+mins+' minutes.');
+ status.textContent=messages.join(' ');
+ chosen.forEach(x=>{const f=x.files[0],div=document.createElement('div');div.className='result';div.textContent=x.dataset.label+': '+f.name+' · '+(f.size/1024).toFixed(1)+' KB · '+(f.type||'file type not reported');results.appendChild(div);});
+ if(chosen.length===4&&p&&m&&h!==''&&mins!=='')status.textContent+=' All beta input fields are present. This build currently validates selections only; report calculation, Excel export, and screenshot generation are not implemented yet.';
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ inputs.forEach(x=>{x.value='';x.parentElement.querySelector('.file-name').textContent='No file selected';});
+ ['package','month','hours','minutes'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('status').textContent='Selections cleared. Choose your source files to begin.';
+ document.getElementById('results').innerHTML='';
+});
+</script></body></html>
