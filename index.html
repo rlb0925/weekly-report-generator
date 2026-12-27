@@ -16,9 +16,9 @@ input[type=text],input[type=number]{width:100%;border:1px solid #ccd4de;border-r
 #status{margin-top:16px;font-size:13px;line-height:1.5}#results{margin-top:18px}.result{padding:12px;border:1px solid #dce4ed;border-radius:9px;margin:8px 0;background:#fbfcfe;font-size:13px}
 footer{max-width:1080px;margin:auto;padding:0 20px 30px;color:#7a8490;font-size:11px}@media(max-width:680px){.grid,.fields{grid-template-columns:1fr}h1{font-size:23px}}
 </style></head><body>
-<header><div class="eyebrow">BETA VERSION 1</div><h1>Weekly Report Generator</h1><p>Upload source workbooks, enter private plan usage, and validate your report inputs.</p></header>
+<header><div class="eyebrow">BETA VERSION 1</div><h1>Weekly Report Generator</h1><p>Upload only the report sections you need. Every source file and the plan-usage entry is optional.</p></header>
 <main>
-<div class="notice"><strong>Beta note:</strong> This first test checks your selected Excel files locally in your browser. Files are not sent to a server. Final report-template formatting and the five exact screenshot crops will be added after the original template is available.</div>
+<div class="notice"><strong>Beta note:</strong> All uploads are optional. You can provide one, several, or none of the source files and leave Monthly Plan Usage blank when it does not apply. This test checks selected files locally in your browser. Files are not sent to a server.</div>
 <section class="grid" id="uploads">
 <div class="card"><h2>1. Top Donations Last Week</h2><p class="muted">Choose the Excel workbook containing last week's donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Top Donations Last Week"><div class="file-name">No file selected</div></div></div>
 <div class="card"><h2>2. Donations Per Month (YTD)</h2><p class="muted">Choose the workbook containing year-to-date donation records.</p><div class="drop"><input type="file" accept=".xlsx,.xls,.csv" data-label="Donations Per Month (YTD)"><div class="file-name">No file selected</div></div></div>
@@ -32,27 +32,37 @@ footer{max-width:1080px;margin:auto;padding:0 20px 30px;color:#7a8490;font-size:
 <div><label for="minutes">Total Minutes Used</label><input id="minutes" type="number" min="0" step="0.01" placeholder="e.g. 7.2"></div>
 </div></section>
 <div class="actions"><button class="primary" id="validate">Validate beta inputs</button><button class="secondary" id="reset">Clear selections</button></div>
-<div id="status" role="status">Select your source files to begin. You can test with sample or sanitized files.</div><div id="results"></div>
+<div id="status" role="status">Choose any source files you want to include. You do not need to fill every section.</div><div id="results"></div>
 </main><footer>Weekly Report Generator · Beta 1 · Do not use real donor or contact information in public test files.</footer>
 <script>
 const inputs=[...document.querySelectorAll('input[type=file]')];
 inputs.forEach(input=>input.addEventListener('change',()=>{input.parentElement.querySelector('.file-name').textContent=input.files[0]?input.files[0].name:'No file selected';}));
 document.getElementById('validate').addEventListener('click',()=>{
- const chosen=inputs.filter(x=>x.files.length),missing=inputs.filter(x=>!x.files.length).map(x=>x.dataset.label);
+ const chosen=inputs.filter(x=>x.files.length);
+ const skipped=inputs.filter(x=>!x.files.length).map(x=>x.dataset.label);
  const status=document.getElementById('status'),results=document.getElementById('results');results.innerHTML='';
  const p=document.getElementById('package').value.trim(),m=document.getElementById('month').value.trim(),h=document.getElementById('hours').value,mins=document.getElementById('minutes').value;
- let messages=[chosen.length+' of 4 source files selected.'];
- if(missing.length)messages.push('Still missing: '+missing.join(', ')+'.');
- if(!p||!m||h===''||mins==='')messages.push('Monthly Plan Usage is incomplete.');
- else messages.push('Manual plan entry: '+p+', '+m+', '+h+' hours, '+mins+' minutes.');
+ const planEntered=!!(p||m||h!==''||mins!=='');
+ let messages=[chosen.length+' of 4 optional source files selected.'];
+ if(skipped.length)messages.push('Skipped: '+skipped.join(', ')+'.');
+ if(planEntered){
+   const missingPlan=[];
+   if(!p)missingPlan.push('Package');
+   if(!m)missingPlan.push('Month');
+   if(h==='')missingPlan.push('Total Hours Used');
+   if(mins==='')missingPlan.push('Total Minutes Used');
+   if(missingPlan.length)messages.push('Monthly Plan Usage is partially filled. Missing: '+missingPlan.join(', ')+'.');
+   else messages.push('Manual plan entry: '+p+', '+m+', '+h+' hours, '+mins+' minutes.');
+ } else messages.push('Monthly Plan Usage skipped.');
  status.textContent=messages.join(' ');
  chosen.forEach(x=>{const f=x.files[0],div=document.createElement('div');div.className='result';div.textContent=x.dataset.label+': '+f.name+' · '+(f.size/1024).toFixed(1)+' KB · '+(f.type||'file type not reported');results.appendChild(div);});
- if(chosen.length===4&&p&&m&&h!==''&&mins!=='')status.textContent+=' All beta input fields are present. This build currently validates selections only; report calculation, Excel export, and screenshot generation are not implemented yet.';
+ if(chosen.length===0&&!planEntered)status.textContent='No inputs selected. That is okay. Add only the sections you want to prepare.';
+ status.textContent+=' This beta currently validates selections only; report calculation, Excel export, and screenshot generation are not implemented yet.';
 });
 document.getElementById('reset').addEventListener('click',()=>{
  inputs.forEach(x=>{x.value='';x.parentElement.querySelector('.file-name').textContent='No file selected';});
  ['package','month','hours','minutes'].forEach(id=>document.getElementById(id).value='');
- document.getElementById('status').textContent='Selections cleared. Choose your source files to begin.';
+ document.getElementById('status').textContent='Selections cleared. Add only the sections you want to prepare.';
  document.getElementById('results').innerHTML='';
 });
 </script></body></html>
